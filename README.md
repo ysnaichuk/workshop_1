@@ -74,16 +74,17 @@ that promotion's `LevelStartDate` and on or before its reference date
 promotion precisely so a later promotion advancing the "level start" can't retroactively drop
 activities out of an earlier one.
 
-### Carry-over clones
+### `CarriedFromPromotionId`: clones and adopted activities
 
-When a promotion closes successfully with more approved points than required, the surplus is carried
-onto the next promotion as **cloned** `EmployeeActivity` rows with `CarriedFromPromotionId` set.
-These are per-promotion accounting artefacts, not activities the employee owns:
+The flag is set by two writers in `PromotionActivitiesService`:
 
-- They are excluded everywhere an employee's own activities are listed or edited — the filter is
-  `CarriedFromPromotionId == null` (see `EmployeeActivitiesService`).
-- Deleting a promotion deletes its clones, so the `ON DELETE SET NULL` foreign key can't strip
-  `CarriedFromPromotionId` and turn them back into standalone activities.
+- **Carry-over clone** (`AddCarryOverAsync`): surplus approved points copied onto the next promotion as a
+  new row, always `Approved`. An accounting artefact, not the employee's activity.
+- **Adopted activity** (`AdoptOrphanedAsync`): a `SelfReported` activity moved from a finished promotion
+  to the new one. Still the employee's own; the promotion page shows it as carried.
+
+So a filter on `CarriedFromPromotionId == null` hides both, and a flagged row may be the employee's own
+activity: don't refuse a write on the flag alone.
 
 ## Prerequisites
 

@@ -1,9 +1,7 @@
 # Upgrade EF Core together with .NET
 
-2026-10-29 · dev-b · verified 2026-10-29
+2026-10-29 · dev-b · verified 2026-12-10
 
-When the .NET major version goes up, upgrade `Npgsql.EntityFrameworkCore.PostgreSQL`, `EFCore.NamingConventions` and `Microsoft.EntityFrameworkCore.Tools` to the matching major in the same change. Keep Tools on the same version as EF Core.
+On a .NET major upgrade, move `Npgsql.EntityFrameworkCore.PostgreSQL`, `EFCore.NamingConventions`, `Microsoft.EntityFrameworkCore.Tools` and, in the integration tests, `Microsoft.EntityFrameworkCore.Relational` to the matching major in the same change. Keep Tools on the same version as EF Core. A newer C# with an older EF Core breaks queries at run time with no build warning: under C# 14, EF Core 9 couldn't translate `array.Contains(x)`, and Test returned 500s until IPR-4093.
 
-Why: a C# version ahead of EF Core breaks queries at run time, with no build warning. C# 14 binds `array.Contains(x)` to `MemoryExtensions.Contains(ReadOnlySpan<T>, T)`, and EF Core 9 can't translate it. That gave 500s on Test on 22–23 Oct (`GET /api/integrations/activities`, adding activities to a promotion) until IPR-4093 moved us to EF Core 10.
-
-On EF Core 10, arrays in `Contains` are fine. Don't bring back the array-to-list workaround from before the upgrade; it was reverted.
+On EF Core 10, arrays in `Contains` work: don't bring back the array-to-list workaround.

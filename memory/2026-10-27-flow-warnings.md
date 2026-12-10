@@ -1,9 +1,5 @@
 # Flow warnings come from one place
 
-Every place that says "this flow needs attention" uses `FlowWarnings.Build(flow, isCompleted, context)` with the context from `OnboardingFlowData.LoadWarningContext()`:
+2026-10-27 · verified 2026-12-10
 
-- the flows list and the flow detail (`warnings` on `OnboardingFlowDto`, via `OnboardingFlowMapper`);
-- the banner and row icons on the Flows page (client side, from the same `warnings`);
-- the count in Settings → Flow Responsible Person, through `IOnboardingFlowWarnings.CountFlowsWithWarningsAsync` (a `Shared/Onboarding/` interface implemented by `OnboardingFlowWarningsService`).
-
-Don't count warnings with a separate query. The Settings line used to, skipped one warning kind, and showed a different number from the Flows banner (IPR-4047, IPR-4077).
+Every warning shown or counted (flows list, flow page, Flows banner, the Settings count via `IOnboardingFlowWarnings`) comes from `FlowWarnings.Build` with `OnboardingFlowData.LoadWarningContext()`. Don't count warnings with a separate query: the Settings count once did, skipped a kind, and disagreed with the banner (IPR-4047, IPR-4077).

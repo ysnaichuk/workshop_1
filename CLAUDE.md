@@ -34,6 +34,7 @@ TimeTracking (`src/proxy.conf.js`). Run alone (no backend env vars) it proxies `
 dotnet build LeoHR.Server/LeoHR.Server.csproj
 dotnet format LeoHR.Server/LeoHR.Server.csproj --verify-no-changes --severity warn   # CI enforces this
 dotnet ef migrations add <Name> --project LeoHR.Server                               # EF is design-time via LeoHrDbContextFactory
+dotnet test LeoHR.Server.IntegrationTests                                            # needs Docker (Testcontainers)
 ```
 
 Migrations are applied automatically on startup (`db.Database.MigrateAsync()` in `Program.cs`), which also
@@ -52,7 +53,17 @@ npm test                          # Angular @angular/build:unit-test runner — 
 
 A husky `pre-commit` hook runs `lint-staged` (prettier + `eslint --fix` on staged files).
 
-There is no backend test project. There are no frontend tests yet.
+Backend integration tests are in `LeoHR.Server.IntegrationTests`. CI runs them on MRs, `develop` and `master`
+against a `postgres:16` service set by `LEOHR_TEST_CONNECTION_STRING`, since runners can't run Docker in a job.
+A failure blocks the Production deploy, not the Test one. There are no frontend tests yet.
+
+## Where else to look
+
+- `README.md` → "Domain model": how activities, promotions and `CarriedFromPromotionId` work. Read it before
+  changing them.
+- `memory/`: team notes on behaviour the code doesn't show (Employee API cache, manager emails, flow warnings,
+  the English app, EF upgrades), and code that still breaks a rule. Check the file names before changing one
+  of those areas.
 
 ## Big-picture architecture
 
@@ -150,9 +161,10 @@ LeoHR.Server/
    - Fix a violation in the MR that meets it.
 4. **`Shared/`** holds cross-cutting infra (DbContexts, email, auth, Employee API) and types used by 2+ slices. Entities live in `Models/Entities/`.
 5. **Register in `Program.cs`** as `AddScoped<IXxx, XxxService>()`. Never forward a `Shared/` interface with `GetRequiredService<…Service>()`.
-6. **Results, not exceptions:** services return `Result`/`Result<T>`; controllers call `.ToActionResult()`.
+6. **Results, not exceptions:** services return `Result`/`Result<T>`; controllers call `.ToActionResult()`. A duplicate is `DuplicateResourceError` (409) on every endpoint; any other broken rule is `BusinessRuleError` (400). Don't add a separate conflict/in-use error class for 409.
 7. **Audited entities inherit `BaseAuditableEntity`**; never set its fields by hand.
 8. **Comments:** one line for a non-obvious *why*. Never describe UI behaviour.
 9. **HR-editable seed data** goes in raw SQL in a migration's `Up()`, not `HasData` (a later seed change overwrites HR's edits). `HasData` is only for read-only lists.
-10. **API dates are UTC `DateTime`:** every date in a response is a `DateTime` in UTC (ISO 8601 with `Z`); the client converts it to local time for display. Don't return `DateOnly`.
+10. **API dates are UTC `DateTime`:** every date in a response is a `DateTime` in UTC (ISO 8601 with `Z`); the client converts it to local time for display. Don't return `DateOnly`. A filter relative to today takes the browser's date as `today=yyyy-MM-dd` (server UTC only as fallback), so its counts match the status pills the client computes.
 11. **List endpoints are paged:** take a filter model derived from `BaseFilterModel` (`PageNumber`, `PageSize`) `[FromQuery]` and return `PagedResult<T>` (`Shared/Models/Filter/`). Never return a bare `List<T>`.
+12. **Employee data is personal data (GDPR):** never log personal fields (names, emails) or put them in error messages. Treat logging, exports and new endpoints as sensitive. Only the HR roles that need the data should see it; flag any change that widens who can.

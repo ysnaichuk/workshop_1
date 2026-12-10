@@ -1,9 +1,8 @@
 # Employee data is personal data
 
-2026-10-08 · dev-a
+2026-10-08 · dev-a · rule moved to CLAUDE.md rule 12 on 2026-12-10
 
-LeoHR holds employee records, promotions, activities and onboarding data. Under GDPR that is personal data.
+Code that still breaks the rule; fix it when you work there:
 
-- Never log personal fields (names, emails) and never put them in error messages.
-- Treat logging, exports and new endpoints as sensitive.
-- Only the HR roles that need the data should see it. Flag any change that widens who can.
+- `SmtpHttpClient` logs recipient email addresses (failed send, whitelist drop).
+- `PromotionsService.OpenPromotionExists` puts the employee's name in the error message.
